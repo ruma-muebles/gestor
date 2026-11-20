@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gestor de obra RUMA</title>
+<meta name="theme-color" content="#2c6a3d">
+<style>
+body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#eef1ec;color:#1a2a21;display:grid;place-items:center;min-height:100vh}
+.c{max-width:420px;padding:24px;text-align:center}.c b{display:block;font-size:20px;margin-bottom:6px}
+.err{color:#b3261e}input{font:16px system-ui;width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;margin:10px 0}
+button{font:600 16px system-ui;padding:10px 16px;border:0;border-radius:8px;background:#2c6a3d;color:#fff}
+</style></head><body>
+<div class="c" id="msg"><b>Gestor de obra RUMA</b>Cargando…</div>
+<script>
+/* RUMA_WEB_GH_20_11 · página publicada en GitHub: trae los datos del programa de Google (Drive de RUMA) y abre el Gestor.
+   La clave va en el link (#k=…) la primera vez y queda guardada en este navegador. */
+(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbw73aPdT027D2dBM2wu2y_5OhVtZdibaIUzGRCdoKg2G60BHPtAIukeJTZshJ-h4O61zQ/exec';
+  var msg = document.getElementById('msg');
+  var m = /[#&]k=([^&]+)/.exec(location.hash), k = m ? decodeURIComponent(m[1]) : '';
+  try { if (k) localStorage.setItem('ruma_web_k', k); else k = localStorage.getItem('ruma_web_k') || ''; } catch (e) {}
+  if (m) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  if (!k) {
+    msg.innerHTML = '<b>Gestor de obra RUMA</b>Pegá la clave del Gestor (la parte del link que va después de «k=»):<input id="k" autocomplete="off"><button id="ok">Entrar</button>';
+    document.getElementById('ok').onclick = function () { var v = document.getElementById('k').value.trim(); if (v) { try { localStorage.setItem('ruma_web_k', v); } catch (e) {} location.reload(); } };
+    return;
+  }
+  var q = new URLSearchParams(location.search), par = { obra: q.get('obra') || '', nueva: q.get('nueva') || '', v: q.get('v') || '' };
+  var base = location.origin + location.pathname + '?';
+  var datos = fetch(API, { method: 'POST', body: JSON.stringify({ f: 'api_inicio', a: [k, par.obra] }), redirect: 'follow' }).then(function (r) { return r.json(); });
+  var pagina = fetch(API, { method: 'POST', body: JSON.stringify({ f: 'api_app', a: [k] }), redirect: 'follow' }).then(function (r) { return r.json(); })
+    .then(function (r) { if (!r || r.error) throw new Error(r ? r.error : 'no se pudo bajar la página'); return r.ok; });
+  Promise.all([datos, pagina]).then(function (x) {
+    var d = x[0], app = x[1];
+    if (!d || d.error) {
+      if (d && /clave/i.test(d.error)) { try { localStorage.removeItem('ruma_web_k'); } catch (e) {} }
+      throw new Error(d ? d.error : 'sin respuesta');
+    }
+    var boot = { data: d.ok.data, ver: d.ok.ver, t: d.ok.t, url: base, k: k, api: API, param: par, usuario: '' };
+    var js = '<script>window.__RUMA=' + JSON.stringify(boot).replace(/</g, '\\' + 'u003c') + '<\/script>';
+    var html = app.replace('<!--RUMA_BOOT-->', function () { return js; });
+    document.open(); document.write(html); document.close();
+  }).catch(function (e) {
+    msg.innerHTML = '<b>Gestor de obra RUMA</b><span class="err">No se pudo abrir: ' + String(e && e.message || e).replace(/</g, '&lt;') + '</span><br><button onclick="location.reload()">Probar de nuevo</button>';
+  });
+})();
+</script>
+</body></html>
