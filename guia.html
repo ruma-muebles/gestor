@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía de fabricación RUMA</title>
+<style>:root{--t:#2b2622;--s:#7a6f66;--l:#e7e1da;--a:#7a4a2a;--ok:#2f7d4f;--bg:#faf8f5}
+*{box-sizing:border-box}body{margin:0;font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--t);background:var(--bg)}
+header{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--l);padding:12px 16px;z-index:2}
+h1{font-size:18px;margin:0}header p{margin:2px 0 8px;color:var(--s);font-size:13px}
+.barra{height:10px;background:var(--l);border-radius:5px;overflow:hidden}.barra i{display:block;height:100%;width:0;background:var(--ok);transition:width .2s}
+.fila{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px;color:var(--s);flex-wrap:wrap}.fila .estado{margin-left:auto}
+nav{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;background:#fff;border-bottom:1px solid var(--l)}
+nav a{white-space:nowrap;font-size:13px;color:var(--a);text-decoration:none;border:1px solid var(--l);border-radius:14px;padding:3px 10px}
+main{max-width:760px;margin:0 auto;padding:8px 16px 60px}
+section{margin-top:18px}h2{font-size:17px;margin:0;display:flex;align-items:center;gap:8px}
+.num{background:var(--a);color:#fff;border-radius:50%;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+.cuenta{font-style:normal;font-weight:400;color:var(--s);font-size:13px;margin-left:auto}
+.sub{color:var(--s);margin:2px 0 8px;font-size:13px}
+.grupo{background:#fff;border:1px solid var(--l);border-radius:10px;margin:8px 0;overflow:hidden}
+h3{margin:0;padding:6px 8px 6px 12px;font-size:14px;background:#f3eee8;display:flex;align-items:center;gap:8px}
+h3 .cg{font-weight:400;color:var(--s);font-size:12px}h3 button{margin-left:auto}
+.it{display:flex;gap:10px;padding:9px 12px;border-top:1px solid var(--l);cursor:pointer}
+.it input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--ok)}
+.it span{display:flex;flex-direction:column}.it b{font-weight:500}.it small{color:var(--s);font-size:13px}
+.it em{font-style:normal;color:var(--ok);font-size:12px}
+.it.hecho b{text-decoration:line-through;color:var(--s)}
+.nada{color:var(--s)}footer{text-align:center;color:var(--s);font-size:12px;margin:24px 0}
+button{border:1px solid var(--l);background:#fff;border-radius:8px;padding:5px 10px;font-size:13px;color:var(--a);cursor:pointer}
+button.fuerte{background:var(--ok);border-color:var(--ok);color:#fff}
+input.quien{font:13px system-ui;border:1px solid var(--l);border-radius:8px;padding:4px 8px;width:130px}
+.err{color:#b3261e;padding:24px}
+@media print{header,nav{position:static}button,input.quien{display:none}.grupo{break-inside:avoid}}
+</style></head><body>
+<header><h1 id="titulo">Guía de fabricación</h1><p id="info">Cargando…</p>
+<div class="barra"><i id="barra"></i></div>
+<div class="fila"><span id="pct"></span><input id="quien" class="quien" placeholder="¿Quién sos?"><span class="estado" id="estado"></span></div></header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<script>function RumaGuia(G, back, opts) {
+  opts = opts || {};
+  var tl = {}, cajas = [], main = document.getElementById('main');
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  document.title = 'Guía de fabricación · ' + G.obra;
+  document.getElementById('titulo').textContent = 'Guía de fabricación · ' + G.obra;
+  document.getElementById('info').textContent = G.muebles.length + ' mueble(s): ' + G.muebles.join(', ') + ' · ' + G.fecha;
+  var nav = '', html = '';
+  G.etapas.forEach(function (e, ei) {
+    nav += '<a href="#e-' + e.k + '">' + (ei + 1) + '. ' + esc(e.titulo) + '</a>';
+    html += '<section id="e-' + e.k + '"><h2><span class="num">' + (ei + 1) + '</span> ' + esc(e.titulo) +
+      ' <em class="cuenta" data-etapa="' + e.k + '"></em></h2><p class="sub">' + esc(e.sub) + '</p>';
+    if (!e.grupos.length) html += '<p class="nada">Nada para esta etapa.</p>';
+    e.grupos.forEach(function (g, gi) {
+      var gid = e.k + '~' + gi;
+      html += '<div class="grupo" data-grupo="' + gid + '"><h3>' + esc(g.nombre) + ' <span class="cg"></span><button data-todo="' + gid + '">Tildar todo</button></h3>';
+      g.items.forEach(function (it) {
+        html += '<label class="it"><input type="checkbox" data-id="' + esc(it.id) + '"><span><b>' + esc(it.txt) + '</b>' +
+          (it.det ? '<small>' + esc(it.det) + '</small>' : '') + '<em></em></span></label>';
+      });
+      html += '</div>';
+    });
+    html += '</section>';
+  });
+  document.getElementById('nav').innerHTML = nav;
+  main.innerHTML = html + '<footer><button id="todo" class="fuerte">Terminar todo</button> <button id="nada">Destildar todo</button><br><br>' +
+    esc(opts.pie || '') + '</footer>';
+  cajas = [].slice.call(main.querySelectorAll('input[data-id]'));
+  function hora(t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function pintar() {
+    var h = 0, por = {}, grp = {};
+    cajas.forEach(function (c) {
+      var id = c.getAttribute('data-id'), e = id.split('-')[0], g = c.closest('.grupo').getAttribute('data-grupo'), x = tl[id];
+      c.checked = !!x; c.parentNode.classList.toggle('hecho', c.checked);
+      c.parentNode.querySelector('em').textContent = x && (x.q || x.t) ? ('✓ ' + (x.q ? x.q + ' · ' : '') + (x.t ? hora(x.t) : '')) : '';
+      por[e] = por[e] || [0, 0]; por[e][1]++; grp[g] = grp[g] || [0, 0]; grp[g][1]++;
+      if (c.checked) { h++; por[e][0]++; grp[g][0]++; }
+    });
+    var p = cajas.length ? Math.round(h * 100 / cajas.length) : 0;
+    document.getElementById('barra').style.width = p + '%';
+    document.getElementById('pct').textContent = h + ' de ' + cajas.length + ' hechos (' + p + '%)';
+    [].forEach.call(document.querySelectorAll('.cuenta'), function (el) { var x = por[el.getAttribute('data-etapa')]; el.textContent = x ? x[0] + '/' + x[1] : ''; });
+    [].forEach.call(document.querySelectorAll('.grupo'), function (el) {
+      var x = grp[el.getAttribute('data-grupo')] || [0, 0];
+      el.querySelector('.cg').textContent = x[0] + '/' + x[1];
+      el.querySelector('button').textContent = x[0] === x[1] && x[1] ? 'Destildar todo' : 'Tildar todo';
+    });
+  }
+  function quien() { var q = document.getElementById('quien'); return q ? q.value.trim() : ''; }
+  function cambiar(cambios) {
+    var ahora = Date.now(), q = quien();
+    Object.keys(cambios).forEach(function (id) { if (cambios[id]) tl[id] = tl[id] || { q: q, t: ahora }; else delete tl[id]; });
+    pintar();
+    back.tildar(cambios, q);
+  }
+  main.addEventListener('change', function (ev) {
+    var c = ev.target; if (!c.getAttribute || !c.getAttribute('data-id')) return;
+    var x = {}; x[c.getAttribute('data-id')] = c.checked; cambiar(x);
+  });
+  main.addEventListener('click', function (ev) {
+    var b = ev.target, gid = b.getAttribute && b.getAttribute('data-todo');
+    if (gid) {
+      ev.preventDefault();
+      var l = cajas.filter(function (c) { return c.closest('.grupo').getAttribute('data-grupo') === gid; });
+      var todos = l.every(function (c) { return c.checked; }), x = {};
+      l.forEach(function (c) { x[c.getAttribute('data-id')] = !todos; }); cambiar(x); return;
+    }
+    if (b.id === 'todo' || b.id === 'nada') {
+      var poner = b.id === 'todo';
+      if (!confirm(poner ? '¿Marcar toda la guía como terminada?' : '¿Destildar toda la guía? Se pierde lo tildado por todos.')) return;
+      var y = {}; cajas.forEach(function (c) { y[c.getAttribute('data-id')] = poner; }); cambiar(y);
+    }
+  });
+  var qi = document.getElementById('quien');
+  try { var qv = localStorage.getItem('ruma_guia_quien'); if (qv && qi) qi.value = qv; } catch (e) {}
+  if (qi) qi.addEventListener('change', function () { try { localStorage.setItem('ruma_guia_quien', qi.value.trim()); } catch (e) {} });
+  back.cargar(function (nuevo) { tl = nuevo || {}; pintar(); });
+  pintar();
+  return { poner: function (nuevo) { tl = nuevo || {}; pintar(); } };
+}
+</script>
+<script>(function () {
+  var API = "https://script.google.com/macros/s/AKfycbw73aPdT027D2dBM2wu2y_5OhVtZdibaIUzGRCdoKg2G60BHPtAIukeJTZshJ-h4O61zQ/exec";
+  var q = new URLSearchParams(location.search), id = q.get('id') || '';
+  var m = /[#&]k=([^&]+)/.exec(location.hash), k = m ? decodeURIComponent(m[1]) : '';
+  try { if (k) localStorage.setItem('ruma_web_k', k); else k = localStorage.getItem('ruma_web_k') || ''; } catch (e) {}
+  if (m) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  var est = document.getElementById('estado'), PEND = 'ruma_guia_pend:' + id;
+  function falla(t) { document.getElementById('main').innerHTML = '<p class="err">' + t + '</p>'; document.getElementById('info').textContent = ''; }
+  if (!id) return falla('Falta qué guía abrir (el link termina en ?id=…).');
+  if (!k) return falla('Este celular todavía no abrió el Gestor de obra. Abrilo una vez con el link completo (el que termina en k=…) y volvé a esta guía.');
+  function api(f, a) {
+    return fetch(API, { method: 'POST', body: JSON.stringify({ f: f, a: [k].concat(a) }), redirect: 'follow' })
+      .then(function (r) { return r.json(); }).then(function (r) { if (!r || r.error) throw new Error(r ? r.error : 'sin respuesta'); return r.ok; });
+  }
+  function pend() { try { return JSON.parse(localStorage.getItem(PEND) || '{}') || {}; } catch (e) { return {}; } }
+  function guardarPend(p) { try { if (Object.keys(p).length) localStorage.setItem(PEND, JSON.stringify(p)); else localStorage.removeItem(PEND); } catch (e) {} }
+  var vista = null, quien = '', mandando = false, ultimo = 0;
+  function hora() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function aplicarPend(tl) { var p = pend(), t = Date.now(); Object.keys(p).forEach(function (x) { if (p[x]) tl[x] = tl[x] || { q: quien, t: t }; else delete tl[x]; }); return tl; }
+  function mandar() {
+    var p = pend(); if (mandando || !Object.keys(p).length) return;
+    mandando = true;
+    api('api_guia_tildar', [id, p, quien]).then(function (r) {
+      mandando = false;
+      var ahora = pend(); Object.keys(p).forEach(function (x) { if (ahora[x] === p[x]) delete ahora[x]; }); guardarPend(ahora);
+      ultimo = r.t; est.textContent = 'Al día · ' + hora();
+      if (Object.keys(ahora).length) mandar(); else vista.poner(r.tildes);
+    }).catch(function () { mandando = false; est.textContent = 'Sin conexión: se manda cuando vuelva'; });
+  }
+  api('api_guia_leer', [id, false]).then(function (r) {
+    ultimo = r.t;
+    vista = RumaGuia(r.guia, {
+      cargar: function (cb) { cb(aplicarPend(r.tildes)); },
+      tildar: function (cambios, qn) {
+        quien = qn; var p = pend(); Object.keys(cambios).forEach(function (x) { p[x] = cambios[x]; }); guardarPend(p);
+        est.textContent = 'Guardando…'; mandar();
+      }
+    }, { pie: 'Guía compartida: lo que tilda cada uno lo ven todos. RUMA · Gestor de obra.' });
+    est.textContent = 'Al día · ' + hora();
+    mandar();
+    setInterval(function () {
+      if (document.hidden) return;
+      if (Object.keys(pend()).length) return mandar();
+      api('api_guia_leer', [id, true]).then(function (x) {
+        if (x.t !== ultimo && !Object.keys(pend()).length) { ultimo = x.t; vista.poner(x.tildes); }
+        est.textContent = 'Al día · ' + hora();
+      }).catch(function () { est.textContent = 'Sin conexión'; });
+    }, 8000);
+  }).catch(function (e) { falla(e.message); });
+})();
+</script></body></html>
