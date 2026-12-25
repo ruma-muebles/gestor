@@ -13,7 +13,7 @@ button{font:600 16px system-ui;padding:10px 16px;border:0;border-radius:8px;back
 /* RUMA_WEB_GH_20_11 · página publicada en GitHub: trae los datos del programa de Google (Drive de RUMA) y abre el Gestor.
    La clave va en el link (#k=…) la primera vez y queda guardada en este navegador. */
 (function () {
-  var API = 'https://script.google.com/macros/s/AKfycbw73aPdT027D2dBM2wu2y_5OhVtZdibaIUzGRCdoKg2G60BHPtAIukeJTZshJ-h4O61zQ/exec';
+  var API = 'https://script.google.com/macros/s/AKfycbxqbiBbSPKyjSgCRTlDss9XUFDGFmAfhKQQvwnLG5jc_WNDWpUUrEyccazbFn06BHUl/exec';
   var msg = document.getElementById('msg');
   var m = /[#&]k=([^&]+)/.exec(location.hash), k = m ? decodeURIComponent(m[1]) : '';
   try { if (k) localStorage.setItem('ruma_web_k', k); else k = localStorage.getItem('ruma_web_k') || ''; } catch (e) {}
